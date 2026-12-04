@@ -591,7 +591,7 @@ export const DEFAULT_SETTINGS: Record<string, DefaultSetting> = {
   // etc.) have been unreliable in practice; defaults are restricted to those
   // two families so a fresh install gets a working baseline.
   llm_model_analyze: {
-    value: "claude-haiku-4-5",
+    value: "claude-haiku-5-5",
     type: "string",
     description: "Primary LLM model for analyze task (classification: relevance, importance, tags)",
   },
@@ -601,7 +601,7 @@ export const DEFAULT_SETTINGS: Record<string, DefaultSetting> = {
     description: "Fallback LLM model for analyze task if primary fails",
   },
   llm_model_summarize: {
-    value: "claude-sonnet-4-5",
+    value: "claude-sonnet-5-5",
     type: "string",
     description: "Primary LLM model for summarize task (text generation)",
   },

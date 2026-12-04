@@ -7,7 +7,7 @@ export const llm = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY ?? "not-needed",
 });
 
-const defaultModel = process.env.LLM_MODEL ?? "claude-haiku-4-5";
+const defaultModel = process.env.LLM_MODEL ?? "claude-haiku-5-5";
 
 export async function chatCompletion(
   prompt: string,

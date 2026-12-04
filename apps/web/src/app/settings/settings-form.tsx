@@ -519,15 +519,21 @@ function ModeToggle({
 }
 
 // Model picks per task — sourced from llmgw `/v1/models` filtered to
-// status=ok + capability=chat. Sticking to Anthropic + Ollama families per
-// CLAUDE.md note ("other gateway families have been unreliable"). Each list
-// leads with the seeded default. The currently-saved value is force-appended
-// to the dropdown when missing, so existing custom values are never silently
+// status=ok + capability=chat (last synced 2026-12-04). Sticking to the
+// Anthropic + Ollama families (other gateway families have been unreliable,
+// see docs/changelog.md), latest generation only. Each list leads with the
+// seeded default. The currently-saved value is force-appended to the
+// dropdown when missing, so existing custom values are never silently
 // dropped (see SelectRow).
 const MODEL_OPTIONS: Record<(typeof MODEL_KEYS)[number], readonly string[]> = {
-  llm_model_analyze: ["claude-haiku-4-5", "claude-sonnet-4-5", "gpt-oss:20b"],
+  llm_model_analyze: ["claude-haiku-5-5", "claude-sonnet-5-5", "gpt-oss:20b"],
   llm_model_analyze_fallback: ["gemma4:26b", "qwen3:30b", "gpt-oss:20b"],
-  llm_model_summarize: ["claude-sonnet-4-5", "claude-opus-4-5", "claude-haiku-4-5"],
+  llm_model_summarize: [
+    "claude-sonnet-5-5",
+    "claude-opus-5-5",
+    "claude-fable-5-2",
+    "claude-haiku-5-5",
+  ],
   llm_model_summarize_fallback: ["gemma4:26b", "qwen3:30b", "gpt-oss:20b"],
   // Embedding models must produce 1024-dim vectors to match the schema's
   // vector(1024) column. Other llmgw embedding models (e.g.
