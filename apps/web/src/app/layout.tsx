@@ -3,6 +3,7 @@ import { Fraunces, Geist, Geist_Mono } from "next/font/google";
 import { cookies } from "next/headers";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { PORTAL_URL } from "@/lib/portal";
 import { resolveThemeForSsr, THEME_COOKIE, type Theme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { AppSidebar } from "./app-sidebar";
@@ -64,7 +65,7 @@ export default async function RootLayout({
         <ThemeApplier initialPref={themePref} />
         <TooltipProvider>
           <SidebarProvider>
-            <AppSidebar contextualContent={sidebar} />
+            <AppSidebar contextualContent={sidebar} portalUrl={PORTAL_URL} />
             <SidebarInset>{children}</SidebarInset>
           </SidebarProvider>
         </TooltipProvider>

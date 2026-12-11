@@ -13,6 +13,7 @@
   "dependencies": {
     "@base-ui/react": "^1.3.0",
     "@homenews/shared": "workspace:*",
+    "@homeportal/client": "https://github.com/autumnfallenwang/homeportal/releases/download/client-v0.1.0/homeportal-client-0.1.0.tgz",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.575.0",

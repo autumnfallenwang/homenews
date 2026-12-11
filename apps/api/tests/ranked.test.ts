@@ -77,7 +77,7 @@ vi.mock("../src/services/settings.js", () => ({
   resetSettings: vi.fn(),
 }));
 
-import app from "../src/app.js";
+import { app } from "./helpers/app.js";
 
 beforeEach(() => {
   vi.clearAllMocks();

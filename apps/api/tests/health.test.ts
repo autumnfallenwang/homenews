@@ -6,7 +6,7 @@ vi.mock("../src/services/feed-fetcher.js", () => ({
   fetchAllFeeds: vi.fn(),
 }));
 
-import app from "../src/app.js";
+import { app } from "./helpers/app.js";
 
 describe("GET /health", () => {
   it("returns 200 with status ok", async () => {

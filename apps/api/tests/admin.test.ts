@@ -48,13 +48,13 @@ vi.mock("../src/db/index.js", () => ({
   },
 }));
 
-import app from "../src/app.js";
 import { getNextScheduledRunAt } from "../src/services/cron-next.js";
 import {
   getActiveRunId,
   requestCancelActiveRun,
   runPipelineWithProgress,
 } from "../src/services/pipeline.js";
+import { app } from "./helpers/app.js";
 
 function fakeRun(overrides: Partial<PipelineRun> = {}): PipelineRun {
   return {

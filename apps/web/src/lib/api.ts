@@ -16,6 +16,7 @@ import type {
   UpdateArticleInteraction,
   UpdateFeed,
 } from "@homenews/shared";
+import { PAGE_HEADER, WEB_ORIGIN } from "./portal";
 
 // Two URLs intentionally — the Next.js server inside the cluster talks to the
 // API over cluster Service DNS (one hop, never leaves the pod network), while
@@ -25,6 +26,72 @@ import type {
 // to `NEXT_PUBLIC_API_URL` (baked at build time). On the server, `API_URL`
 // is read from runtime env and wins.
 const API_URL = process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+
+// --- The portal's sign-in (homeportal) ---
+//
+// The API lets in only people signed in to the portal with access to homenews.
+// Every call goes through apiFetch, which sends the portal's cookie: from the
+// browser with `credentials: "include"`, and from the web server by passing on
+// the cookie of the visitor whose page it is rendering. Page loads are checked
+// earlier, in middleware.ts; this handles a session that ends while a page is
+// open (or between that check and the API call).
+
+const onServer = typeof window === "undefined";
+
+/** What the API says when the portal check refuses a call. */
+interface Refusal {
+  error?: string;
+  signInUrl?: string;
+}
+
+/** The refusals that end the visit here. `wrong_origin` can't happen from our own pages. */
+const LEAVE_FOR = new Set(["signed_out", "no_access", "portal_unavailable"]);
+
+async function apiFetch(input: string | URL, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers);
+  let page = "/";
+  if (onServer) {
+    const { headers: incoming } = await import("next/headers");
+    const request = await incoming();
+    const cookie = request.get("cookie");
+    if (cookie) headers.set("cookie", cookie);
+    page = request.get(PAGE_HEADER) ?? "/";
+  }
+  const res = await fetch(input, {
+    ...init,
+    headers,
+    ...(onServer ? {} : { credentials: "include" as const }),
+  });
+  if (res.status === 401 || res.status === 403 || res.status === 503) {
+    const body = (await res
+      .clone()
+      .json()
+      .catch(() => null)) as Refusal | null;
+    if (body?.error && LEAVE_FOR.has(body.error)) await leaveFor(body, page);
+  }
+  return res;
+}
+
+/** Where a refusal sends the person: to sign in and back, or to a page that explains. */
+function targetOf(refusal: Refusal, page: string): string {
+  if (refusal.error === "signed_out" && refusal.signInUrl) {
+    const back = onServer ? `${WEB_ORIGIN}${page}` : location.href;
+    return `${refusal.signInUrl}?return=${encodeURIComponent(back)}`;
+  }
+  return refusal.error === "no_access" ? "/no-access" : "/portal-unavailable";
+}
+
+/** Sends the person where the refusal says. Never returns. */
+async function leaveFor(refusal: Refusal, page: string): Promise<never> {
+  const target = targetOf(refusal, page);
+  if (onServer) {
+    const { redirect } = await import("next/navigation");
+    redirect(target);
+  }
+  window.location.assign(target);
+  // Wait for the browser to leave, so the caller doesn't go on with a refused call.
+  return new Promise<never>(() => undefined);
+}
 
 // Phase 13 server-side filter inputs. Mirror of `rankedQuerySchema` in the
 // shared package, one per query param. Snake_case for score/date fields
@@ -67,7 +134,7 @@ export async function fetchRanked(filters?: RankedFilters): Promise<RankedRespon
   // Always fetch fresh — composite scores depend on live settings that can
   // change between runs, and Next.js's 300s ISR cache was hiding those
   // changes from the dashboard.
-  const res = await fetch(url, { cache: "no-store" });
+  const res = await apiFetch(url, { cache: "no-store" });
   if (!res.ok) throw new Error(`Failed to fetch ranked articles: ${res.status}`);
   return res.json();
 }
@@ -75,7 +142,7 @@ export async function fetchRanked(filters?: RankedFilters): Promise<RankedRespon
 // --- Article interactions (Phase 14) ---
 
 export async function fetchArticleInteraction(articleId: string): Promise<ArticleInteraction> {
-  const res = await fetch(`${API_URL}/articles/${articleId}/interaction`, { cache: "no-store" });
+  const res = await apiFetch(`${API_URL}/articles/${articleId}/interaction`, { cache: "no-store" });
   if (!res.ok) throw new Error(`Failed to fetch article interaction: ${res.status}`);
   return res.json();
 }
@@ -84,7 +151,7 @@ export async function updateArticleInteraction(
   articleId: string,
   body: UpdateArticleInteraction,
 ): Promise<ArticleInteraction> {
-  const res = await fetch(`${API_URL}/articles/${articleId}/interaction`, {
+  const res = await apiFetch(`${API_URL}/articles/${articleId}/interaction`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -95,7 +162,7 @@ export async function updateArticleInteraction(
 }
 
 export async function fetchArticleHighlights(articleId: string): Promise<ArticleHighlight[]> {
-  const res = await fetch(`${API_URL}/articles/${articleId}/highlights`, { cache: "no-store" });
+  const res = await apiFetch(`${API_URL}/articles/${articleId}/highlights`, { cache: "no-store" });
   if (!res.ok) throw new Error(`Failed to fetch highlights: ${res.status}`);
   return res.json();
 }
@@ -107,13 +174,13 @@ export async function fetchAllHighlights(params?: {
   const url = new URL(`${API_URL}/highlights`);
   if (params?.limit !== undefined) url.searchParams.set("limit", String(params.limit));
   if (params?.offset !== undefined) url.searchParams.set("offset", String(params.offset));
-  const res = await fetch(url, { cache: "no-store" });
+  const res = await apiFetch(url, { cache: "no-store" });
   if (!res.ok) throw new Error(`Failed to fetch highlights: ${res.status}`);
   return res.json();
 }
 
 export async function deleteArticleHighlight(highlightId: string): Promise<void> {
-  const res = await fetch(`${API_URL}/highlights/${highlightId}`, {
+  const res = await apiFetch(`${API_URL}/highlights/${highlightId}`, {
     method: "DELETE",
     cache: "no-store",
   });
@@ -124,7 +191,7 @@ export async function createArticleHighlight(
   articleId: string,
   body: CreateArticleHighlight,
 ): Promise<ArticleHighlight> {
-  const res = await fetch(`${API_URL}/articles/${articleId}/highlights`, {
+  const res = await apiFetch(`${API_URL}/articles/${articleId}/highlights`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -135,7 +202,7 @@ export async function createArticleHighlight(
 }
 
 export async function trackArticleView(articleId: string): Promise<void> {
-  const res = await fetch(`${API_URL}/articles/${articleId}/interaction/view`, {
+  const res = await apiFetch(`${API_URL}/articles/${articleId}/interaction/view`, {
     method: "POST",
     cache: "no-store",
   });
@@ -143,20 +210,20 @@ export async function trackArticleView(articleId: string): Promise<void> {
 }
 
 export async function fetchRankedArticle(id: string): Promise<AnalyzedArticle | null> {
-  const res = await fetch(`${API_URL}/ranked/${id}`, { cache: "no-store" });
+  const res = await apiFetch(`${API_URL}/ranked/${id}`, { cache: "no-store" });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Failed to fetch ranked article: ${res.status}`);
   return res.json();
 }
 
 export async function fetchFeeds(): Promise<Feed[]> {
-  const res = await fetch(`${API_URL}/feeds`, { next: { revalidate: 300 } });
+  const res = await apiFetch(`${API_URL}/feeds`, { cache: "no-store" });
   if (!res.ok) throw new Error(`Failed to fetch feeds: ${res.status}`);
   return res.json();
 }
 
 export async function createFeed(data: CreateFeed): Promise<Feed> {
-  const res = await fetch(`${API_URL}/feeds`, {
+  const res = await apiFetch(`${API_URL}/feeds`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
@@ -166,7 +233,7 @@ export async function createFeed(data: CreateFeed): Promise<Feed> {
 }
 
 export async function updateFeed(id: string, data: UpdateFeed): Promise<Feed> {
-  const res = await fetch(`${API_URL}/feeds/${id}`, {
+  const res = await apiFetch(`${API_URL}/feeds/${id}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
@@ -176,12 +243,12 @@ export async function updateFeed(id: string, data: UpdateFeed): Promise<Feed> {
 }
 
 export async function deleteFeed(id: string): Promise<void> {
-  const res = await fetch(`${API_URL}/feeds/${id}`, { method: "DELETE" });
+  const res = await apiFetch(`${API_URL}/feeds/${id}`, { method: "DELETE" });
   if (!res.ok) throw new Error(`Failed to delete feed: ${res.status}`);
 }
 
 export async function triggerFetchFeed(id: string): Promise<{ added: number }> {
-  const res = await fetch(`${API_URL}/feeds/${id}/fetch`, { method: "POST" });
+  const res = await apiFetch(`${API_URL}/feeds/${id}/fetch`, { method: "POST" });
   if (!res.ok) throw new Error(`Failed to trigger fetch: ${res.status}`);
   return res.json();
 }
@@ -204,13 +271,13 @@ export async function fetchSearch(params: {
   if (params.limit !== undefined) url.searchParams.set("limit", String(params.limit));
   if (params.offset !== undefined) url.searchParams.set("offset", String(params.offset));
 
-  const res = await fetch(url, { cache: "no-store" });
+  const res = await apiFetch(url, { cache: "no-store" });
   if (!res.ok) throw new Error(`Failed to search: ${res.status}`);
   return res.json();
 }
 
 export async function fetchSettings(): Promise<Setting[]> {
-  const res = await fetch(`${API_URL}/settings`, { cache: "no-store" });
+  const res = await apiFetch(`${API_URL}/settings`, { cache: "no-store" });
   if (!res.ok) throw new Error(`Failed to fetch settings: ${res.status}`);
   return res.json();
 }
@@ -219,7 +286,7 @@ export async function updateSetting(
   key: string,
   value: unknown,
 ): Promise<{ key: string; value: unknown; valueType: string; description: string | null }> {
-  const res = await fetch(`${API_URL}/settings/${key}`, {
+  const res = await apiFetch(`${API_URL}/settings/${key}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ value }),
@@ -229,7 +296,7 @@ export async function updateSetting(
 }
 
 export async function resetAllSettings(): Promise<{ reset: number }> {
-  const res = await fetch(`${API_URL}/settings/reset`, { method: "POST" });
+  const res = await apiFetch(`${API_URL}/settings/reset`, { method: "POST" });
   if (!res.ok) throw new Error(`Failed to reset settings: ${res.status}`);
   return res.json();
 }
@@ -240,13 +307,13 @@ export async function resetAllSettings(): Promise<{ reset: number }> {
 export const PIPELINE_STREAM_URL = `${API_URL}/admin/pipeline/stream`;
 
 export async function fetchPipelineStatus(): Promise<PipelineStatus> {
-  const res = await fetch(`${API_URL}/admin/pipeline/status`, { cache: "no-store" });
+  const res = await apiFetch(`${API_URL}/admin/pipeline/status`, { cache: "no-store" });
   if (!res.ok) throw new Error(`Failed to fetch pipeline status: ${res.status}`);
   return res.json();
 }
 
 export async function cancelPipelineRun(runId: string): Promise<void> {
-  const res = await fetch(`${API_URL}/admin/pipeline/runs/${runId}/cancel`, {
+  const res = await apiFetch(`${API_URL}/admin/pipeline/runs/${runId}/cancel`, {
     method: "POST",
   });
   if (!res.ok) throw new Error(`Failed to cancel run: ${res.status}`);
@@ -259,7 +326,7 @@ export async function fetchPipelineRuns(params?: {
   const url = new URL(`${API_URL}/admin/pipeline/runs`);
   if (params?.limit) url.searchParams.set("limit", String(params.limit));
   if (params?.trigger) url.searchParams.set("trigger", params.trigger);
-  const res = await fetch(url, { cache: "no-store" });
+  const res = await apiFetch(url, { cache: "no-store" });
   if (!res.ok) throw new Error(`Failed to fetch pipeline runs: ${res.status}`);
   return res.json();
 }

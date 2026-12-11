@@ -22,8 +22,8 @@ vi.mock("../src/db/index.js", () => ({
   },
 }));
 
-import app from "../src/app.js";
 import { getSetting, listSettings, resetSettings, setSetting } from "../src/services/settings.js";
+import { app } from "./helpers/app.js";
 
 beforeEach(() => {
   vi.clearAllMocks();

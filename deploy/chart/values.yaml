@@ -29,6 +29,11 @@ api:
     DATABASE_URL: postgres://homenews:homenews@homenews-db:5432/homenews
     LLM_GATEWAY_URL: http://llmgw.llmgw.svc.cluster.local
     LOG_LEVEL: info
+    # Sign-in is homeportal's (apps/api/src/app.ts). Browsers may call the API
+    # with the portal's cookie from this address only. The portal itself is
+    # found at the @homeportal/client defaults: HOMEPORTAL_API_URL (inside the
+    # cluster) and HOMEPORTAL_URL (http://homeportal.arch.internal).
+    WEB_ORIGIN: http://homenews.arch.internal
   resources:
     requests:
       cpu: 100m
@@ -71,6 +76,9 @@ web:
     # bundle still uses NEXT_PUBLIC_API_URL (baked at build time, public ingress
     # hostname). lib/api.ts picks the right one based on runtime context.
     API_URL: http://homenews-api.homenews
+    # This app's address in homeportal: sign-in sends people back under it
+    # (apps/web/src/middleware.ts).
+    WEB_ORIGIN: http://homenews.arch.internal
   resources:
     requests:
       cpu: 50m
@@ -78,15 +86,16 @@ web:
     limits:
       memory: 512Mi
   probes:
+    # /health, not /: every page needs a portal session (middleware.ts).
     liveness:
       httpGet:
-        path: /
+        path: /health
         port: 52000
       initialDelaySeconds: 10
       periodSeconds: 30
     readiness:
       httpGet:
-        path: /
+        path: /health
         port: 52000
       initialDelaySeconds: 3
       periodSeconds: 10

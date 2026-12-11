@@ -17,6 +17,7 @@
 import {
   ArrowLeft,
   Highlighter,
+  House,
   Newspaper,
   PanelLeftClose,
   Search,
@@ -60,10 +61,19 @@ const NAV_ITEMS: readonly NavItem[] = [
   { href: "/pipeline", label: "Pipeline", icon: Zap },
 ] as const;
 
-export function AppSidebar({ contextualContent }: { contextualContent?: React.ReactNode }) {
+export function AppSidebar({
+  contextualContent,
+  portalUrl,
+}: {
+  contextualContent?: React.ReactNode;
+  /** homeportal's front page: every app, and signing out. */
+  portalUrl: string;
+}) {
   const pathname = usePathname();
   if (isTopLevel(pathname)) {
-    return <ShapeA pathname={pathname} contextualContent={contextualContent} />;
+    return (
+      <ShapeA pathname={pathname} contextualContent={contextualContent} portalUrl={portalUrl} />
+    );
   }
   // Settings is a top-level destination from anywhere, so its Back goes
   // straight to the dashboard rather than the prior history entry (which
@@ -75,7 +85,9 @@ export function AppSidebar({ contextualContent }: { contextualContent?: React.Re
 function ShapeA({
   pathname,
   contextualContent,
+  portalUrl,
 }: {
+  portalUrl: string;
   pathname: TopLevelRoute;
   contextualContent?: React.ReactNode;
 }) {
@@ -123,6 +135,12 @@ function ShapeA({
             <SidebarMenuButton tooltip="Settings" render={<Link href="/settings" />}>
               <Settings />
               <span>Settings</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton tooltip="Portal" render={<Link href={portalUrl} />}>
+              <House />
+              <span>Portal</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

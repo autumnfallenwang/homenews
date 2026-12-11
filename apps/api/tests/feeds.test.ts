@@ -47,7 +47,7 @@ vi.mock("../src/services/feed-fetcher.js", () => ({
   fetchAllFeeds: vi.fn().mockResolvedValue([{ feedId: "1", feedName: "Test", added: 5 }]),
 }));
 
-import app from "../src/app.js";
+import { app } from "./helpers/app.js";
 
 beforeEach(() => {
   vi.clearAllMocks();

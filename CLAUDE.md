@@ -52,6 +52,8 @@ So dev reads `apps/api/.env` (gitignored, copy from `.env.example`); prod reads 
   - First-time setup: `pnpm --filter @homenews/api exec drizzle-kit push` applies the schema to the empty local DB.
 - **LLM gateway**: dev reuses the cluster's llmgw at `http://llmgw.llmgw.svc.cluster.local` (only reachable from arch, where `/etc/hosts` points that name at the Service IP). No separate dev gateway process to manage.
 
+- **Sign-in**: homeportal's. Every page and API route but `/health` needs a portal session with access to homenews (`apps/web/src/middleware.ts`, `apps/api/src/app.ts`). Locally, run the portal from its repo with `docker compose -f deploy/compose.yaml up -d` (web on :52100, API on :52101), create its admin, change homenews's address under Apps to `http://localhost:3000`, and give yourself access. Then copy `apps/api/.env.example`'s portal lines into `apps/api/.env`, and `apps/web/.env.example` to `apps/web/.env.local`.
+
 **Dev workflow:**
 
 ```bash

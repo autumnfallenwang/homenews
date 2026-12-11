@@ -17,6 +17,9 @@ importers:
       '@homenews/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@homeportal/client':
+        specifier: https://github.com/autumnfallenwang/homeportal/releases/download/client-v0.1.0/homeportal-client-0.1.0.tgz
+        version: https://github.com/autumnfallenwang/homeportal/releases/download/client-v0.1.0/homeportal-client-0.1.0.tgz(hono@4.12.12)
       '@hono/node-server':
         specifier: ^1.19.9
         version: 1.19.13(hono@4.12.12)
@@ -90,6 +93,9 @@ importers:
       '@homenews/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@homeportal/client':
+        specifier: https://github.com/autumnfallenwang/homeportal/releases/download/client-v0.1.0/homeportal-client-0.1.0.tgz
+        version: https://github.com/autumnfallenwang/homeportal/releases/download/client-v0.1.0/homeportal-client-0.1.0.tgz(hono@4.12.12)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -927,6 +933,15 @@ packages:
 
   '@floating-ui/utils@0.2.11':
     resolution: {integrity: sha512-RiB/yIh78pcIxl6lLMG0CgBXAZ2Y0eVHqMPYugu+9U0AeT6YBeiJpf7lbdJNIugFP5SIjwNRgo4DhR1Qxi26Gg==}
+
+  '@homeportal/client@https://github.com/autumnfallenwang/homeportal/releases/download/client-v0.1.0/homeportal-client-0.1.0.tgz':
+    resolution: {tarball: https://github.com/autumnfallenwang/homeportal/releases/download/client-v0.1.0/homeportal-client-0.1.0.tgz}
+    version: 0.1.0
+    peerDependencies:
+      hono: ^4.0.0
+    peerDependenciesMeta:
+      hono:
+        optional: true
 
   '@hono/node-server@1.19.13':
     resolution: {integrity: sha512-TsQLe4i2gvoTtrHje625ngThGBySOgSK3Xo2XRYOdqGN1teR8+I7vchQC46uLJi8OF62YTYA3AhSpumtkhsaKQ==}
@@ -4703,6 +4718,10 @@ snapshots:
       react-dom: 19.2.4(react@19.2.4)
 
   '@floating-ui/utils@0.2.11': {}
+
+  '@homeportal/client@https://github.com/autumnfallenwang/homeportal/releases/download/client-v0.1.0/homeportal-client-0.1.0.tgz(hono@4.12.12)':
+    optionalDependencies:
+      hono: 4.12.12
 
   '@hono/node-server@1.19.13(hono@4.12.12)':
     dependencies:
